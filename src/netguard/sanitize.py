@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 
 MASK = "******"
 
@@ -19,7 +20,8 @@ def _mask_snmp(match: re.Match[str]) -> str:
 
 
 # (pattern, replacement) applied in order. Group 1 keeps the line shape.
-_PATTERNS: list[tuple[re.Pattern[str], object]] = [
+_Replacement = str | Callable[[re.Match[str]], str]
+_PATTERNS: list[tuple[re.Pattern[str], _Replacement]] = [
     # Cisco: "enable secret 5 ...", vty "password ..."
     (
         re.compile(
@@ -62,5 +64,5 @@ def mask_secrets(config: str) -> str:
     """
     out = config
     for pattern, replacement in _PATTERNS:
-        out = pattern.sub(replacement, out)  # type: ignore[arg-type]
+        out = pattern.sub(replacement, out)
     return out
