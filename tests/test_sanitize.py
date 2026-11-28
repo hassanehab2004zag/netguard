@@ -11,9 +11,14 @@ def test_cisco_secrets_are_masked(sample_config: str) -> None:
 
 def test_snmp_communities_are_masked(sample_config: str) -> None:
     masked = mask_secrets(sample_config)
-    assert "public" not in masked
     assert "S3cr3tRW" not in masked
     assert f"snmp-server community {MASK}" in masked
+
+
+def test_default_communities_stay_visible_for_audit(sample_config: str) -> None:
+    # "public"/"private" are defaults, not secrets; the audit must see them.
+    masked = mask_secrets(sample_config)
+    assert "snmp-server community public RO" in masked
 
 
 def test_structure_is_preserved(sample_config: str) -> None:

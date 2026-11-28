@@ -19,6 +19,7 @@ from .git_store import GitStore, GitStoreError, SaveResult
 from .inventory import InventoryError, find_device, load_inventory
 from .logging_config import setup_logging
 from .models import CollectResult, CollectStatus, Device
+from .remediation import FixStatus, apply_fix
 from .sanitize import mask_secrets
 from .settings import load_dotenv, resolve_credentials
 
@@ -224,6 +225,98 @@ def audit(
     worst = [r for r in reports if r.score < 100.0]
     if worst:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def fix(
+    device: str = typer.Argument(..., help="Device name."),
+    rule_id: Optional[str] = typer.Option(  # noqa: UP045
+        None, "--rule", help="Fix one rule only (by id)."
+    ),
+    apply: bool = typer.Option(False, "--apply", help="Push changes (default: dry-run)."),
+    force: bool = typer.Option(False, "--force", help="Allow risky fixes."),
+    telegram_approval: bool = typer.Option(
+        False, "--telegram-approval", help="Approve risky fixes via Telegram buttons."
+    ),
+    inventory: Path = typer.Option(DEFAULT_INVENTORY, "--inventory", "-i"),
+    data_dir: Path = typer.Option(DEFAULT_DATA_DIR, "--data-dir"),
+    rules_dir: Path = typer.Option(DEFAULT_RULES_DIR, "--rules"),
+    env_file: Path = typer.Option(DEFAULT_ENV_FILE, "--env-file"),
+) -> None:
+    """Auto-remediate failed rules. Dry-run unless --apply; risky needs --force."""
+    import os
+
+    load_dotenv(env_file)
+    try:
+        dev = find_device(load_inventory(inventory), device)
+        rules = load_rules(rules_dir)
+    except (InventoryError, ComplianceError) as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+    config = GitStore(data_dir).current(dev.name)
+    if config is None:
+        typer.secho(
+            f"error: no stored config for '{device}' (run backup first)",
+            fg=typer.colors.RED, err=True,
+        )
+        raise typer.Exit(code=2)
+
+    rule_map = {r.id: r for r in rules}
+    failed = [r for r in audit_device(dev, config, rules).failed]
+    fixable = [rule_map[f.rule_id] for f in failed if rule_map[f.rule_id].fix is not None]
+    if rule_id:
+        if rule_id not in {f.rule_id for f in failed}:
+            typer.secho(f"rule '{rule_id}' is not failing on {device}", fg=typer.colors.YELLOW)
+            raise typer.Exit(code=0)
+        fixable = [r for r in fixable if r.id == rule_id]
+    if not fixable:
+        typer.echo("nothing fixable (no failed rules with a fix block)")
+        raise typer.Exit(code=0)
+
+    approval = None
+    if telegram_approval:
+        from .remediation.approval import TelegramApproval
+
+        token = os.getenv("NETGUARD_TELEGRAM_BOT_TOKEN")
+        chat = os.getenv("NETGUARD_TELEGRAM_CHAT_ID")
+        if not token or not chat:
+            typer.secho(
+                "error: telegram approval needs NETGUARD_TELEGRAM_BOT_TOKEN "
+                "and NETGUARD_TELEGRAM_CHAT_ID",
+                fg=typer.colors.RED, err=True,
+            )
+            raise typer.Exit(code=2)
+        approval = TelegramApproval(token, chat)
+
+    who = os.getenv("USER") or os.getenv("USERNAME") or "netguard"
+    exit_code = 0
+    for rule in fixable:
+        assert rule.fix is not None
+        risky = rule.fix.risk == "risky"
+        if apply and risky:
+            if not force:
+                typer.secho(f"[skip] {rule.id}: risky, needs --force", fg=typer.colors.YELLOW)
+                continue
+            approved = (
+                approval.request(dev.name, rule.id, "; ".join(rule.fix.commands))
+                if approval is not None
+                else typer.confirm(f"Apply RISKY fix '{rule.id}' to {device}?", default=False)
+            )
+            if not approved:
+                typer.secho(f"[denied] {rule.id}", fg=typer.colors.YELLOW)
+                continue
+        outcome = apply_fix(dev, rule, data_dir=data_dir, who=who, dry_run=not apply)
+        color = {
+            FixStatus.DRY_RUN: typer.colors.CYAN,
+            FixStatus.APPLIED: typer.colors.GREEN,
+            FixStatus.ROLLED_BACK: typer.colors.RED,
+            FixStatus.FAILED: typer.colors.RED,
+        }[outcome.status]
+        typer.secho(f"[{outcome.status.value}] {rule.id}: {outcome.detail}", fg=color)
+        if outcome.status in (FixStatus.ROLLED_BACK, FixStatus.FAILED):
+            exit_code = 1
+    if exit_code:
+        raise typer.Exit(code=exit_code)
 
 
 @app.command()

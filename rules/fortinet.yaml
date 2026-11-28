@@ -1,37 +1,46 @@
-# Fortinet FortiGate compliance rules.
 rules:
-  - id: fgt-no-telnet-access
-    title: Telnet is not in any interface allowaccess list
-    severity: high
-    vendor: fortinet
-    match_type: regex_absent
-    pattern: 'set allowaccess .*\btelnet\b'
-    remediation: Remove telnet from "set allowaccess" on every interface.
-  - id: fgt-no-http-access
-    title: Plain HTTP is not in any interface allowaccess list
-    severity: medium
-    vendor: fortinet
-    match_type: regex_absent
-    pattern: 'set allowaccess .*\bhttp\b'
-    remediation: Use HTTPS/SSH only in "set allowaccess".
-  - id: fgt-ntp-enabled
-    title: NTP sync is enabled
-    severity: medium
-    vendor: fortinet
-    match_type: regex_present
-    pattern: 'set ntpsync enable'
-    remediation: Enable "set ntpsync enable" under system ntp.
-  - id: fgt-remote-syslog
-    title: Remote syslog is configured
-    severity: medium
-    vendor: fortinet
-    match_type: regex_present
-    pattern: 'config log syslogd setting'
-    remediation: Configure "config log syslogd setting" with a syslog server.
-  - id: fgt-admin-banner
-    title: A pre-login banner is enabled
-    severity: low
-    vendor: fortinet
-    match_type: regex_present
-    pattern: 'set pre-login-banner enable'
-    remediation: Enable "set pre-login-banner enable" under system global.
+- id: fgt-no-telnet-access
+  title: Telnet is not in any interface allowaccess list
+  severity: high
+  vendor: fortinet
+  match_type: regex_absent
+  pattern: set allowaccess .*\btelnet\b
+  remediation: Remove telnet from "set allowaccess" on every interface.
+- id: fgt-no-http-access
+  title: Plain HTTP is not in any interface allowaccess list
+  severity: medium
+  vendor: fortinet
+  match_type: regex_absent
+  pattern: set allowaccess .*\bhttp\b
+  remediation: Use HTTPS/SSH only in "set allowaccess".
+- id: fgt-ntp-enabled
+  title: NTP sync is enabled
+  severity: medium
+  vendor: fortinet
+  match_type: regex_present
+  pattern: set ntpsync enable
+  remediation: Enable "set ntpsync enable" under system ntp.
+  fix:
+    risk: safe
+    commands:
+    - config system ntp
+    - set ntpsync enable
+    - end
+    rollback:
+    - config system ntp
+    - set ntpsync disable
+    - end
+- id: fgt-remote-syslog
+  title: Remote syslog is configured
+  severity: medium
+  vendor: fortinet
+  match_type: regex_present
+  pattern: config log syslogd setting
+  remediation: Configure "config log syslogd setting" with a syslog server.
+- id: fgt-admin-banner
+  title: A pre-login banner is enabled
+  severity: low
+  vendor: fortinet
+  match_type: regex_present
+  pattern: set pre-login-banner enable
+  remediation: Enable "set pre-login-banner enable" under system global.

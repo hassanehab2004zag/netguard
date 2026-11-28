@@ -1,86 +1,130 @@
-# Cisco IOS compliance rules (CIS benchmark + vendor best practices).
 rules:
-  - id: ios-no-telnet-transport
-    title: Telnet is not allowed on VTY lines
-    severity: high
-    vendor: cisco_ios
-    match_type: regex_absent
-    pattern: '^\s*transport input (all|telnet)\s*$'
-    remediation: Under "line vty 0 4", configure "transport input ssh" only.
-  - id: ios-no-default-snmp-community
-    title: SNMP is not using the public/private default communities
-    severity: critical
-    vendor: cisco_ios
-    match_type: regex_absent
-    pattern: '^\s*snmp-server community (public|private)\b'
-    remediation: Remove default communities; use SNMPv3 with auth and privacy.
-  - id: ios-snmpv3-if-snmp
-    title: SNMPv3 group is configured when SNMP is used
-    severity: medium
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: '^\s*snmp-server group \S+ v3 (auth|priv)'
-    remediation: Configure an SNMPv3 group, e.g. "snmp-server group MON v3 priv".
-  - id: ios-banner-configured
-    title: A login/MOTD banner is configured
-    severity: medium
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: '^banner (motd|login) '
-    remediation: Configure "banner motd" with a legal notice.
-  - id: ios-ntp-configured
-    title: At least one NTP server is configured
-    severity: medium
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: '^ntp server '
-    remediation: Configure "ntp server <ip>" for reliable log timestamps.
-  - id: ios-remote-syslog
-    title: Logs are sent to a remote syslog server
-    severity: medium
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: '^logging (host )?(\d{1,3}\.){3}\d{1,3}'
-    remediation: Configure "logging host <ip>" so logs survive a device failure.
-  - id: ios-enable-secret-present
-    title: Enable mode is protected by "enable secret" (hashed)
-    severity: high
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: '^enable secret '
-    remediation: Use "enable secret" (type 5/9), never "enable password".
-  - id: ios-no-enable-password
-    title: The weak "enable password" (reversible) is not used
-    severity: high
-    vendor: cisco_ios
-    match_type: regex_absent
-    pattern: '^enable password '
-    remediation: Replace "enable password" with "enable algorithm-type scrypt secret".
-  - id: ios-no-http-server
-    title: The HTTP server is disabled (no unencrypted management)
-    severity: high
-    vendor: cisco_ios
-    match_type: regex_absent
-    pattern: '^ip http server\s*$'
-    remediation: Disable with "no ip http server"; use SSH or HTTPS only.
-  - id: ios-ssh-v2
-    title: SSH version 2 is enforced
-    severity: medium
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: '^ip ssh version 2\s*$'
-    remediation: Configure "ip ssh version 2".
-  - id: ios-bpdu-guard
-    title: BPDU guard protects PortFast edge ports
-    severity: medium
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: 'spanning-tree (portfast (edge )?bpduguard|bpduguard enable)'
-    remediation: Enable "spanning-tree portfast edge bpduguard default" or per-port bpduguard.
-  - id: ios-password-encryption
-    title: service password-encryption is enabled
-    severity: low
-    vendor: cisco_ios
-    match_type: regex_present
-    pattern: '^service password-encryption\s*$'
-    remediation: Enable "service password-encryption" (obfuscation for stored passwords).
+- id: ios-no-telnet-transport
+  title: Telnet is not allowed on VTY lines
+  severity: high
+  vendor: cisco_ios
+  match_type: regex_absent
+  pattern: ^\s*transport input (all|telnet)\s*$
+  remediation: Under "line vty 0 4", configure "transport input ssh" only.
+  fix:
+    risk: risky
+    commands:
+    - line vty 0 4
+    - transport input ssh
+    rollback:
+    - line vty 0 4
+    - transport input all
+- id: ios-no-default-snmp-community
+  title: SNMP is not using the public/private default communities
+  severity: critical
+  vendor: cisco_ios
+  match_type: regex_absent
+  pattern: ^\s*snmp-server community (public|private)\b
+  remediation: Remove default communities; use SNMPv3 with auth and privacy.
+  fix:
+    risk: risky
+    commands:
+    - no snmp-server community public
+    - no snmp-server community private
+    rollback: []
+- id: ios-snmpv3-if-snmp
+  title: SNMPv3 group is configured when SNMP is used
+  severity: medium
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: ^\s*snmp-server group \S+ v3 (auth|priv)
+  remediation: Configure an SNMPv3 group, e.g. "snmp-server group MON v3 priv".
+- id: ios-banner-configured
+  title: A login/MOTD banner is configured
+  severity: medium
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: '^banner (motd|login) '
+  remediation: Configure "banner motd" with a legal notice.
+  fix:
+    risk: safe
+    commands:
+    - banner motd !Unauthorized access is prohibited!
+    rollback:
+    - no banner motd
+- id: ios-ntp-configured
+  title: At least one NTP server is configured
+  severity: medium
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: '^ntp server '
+  remediation: Configure "ntp server <ip>" for reliable log timestamps.
+  fix:
+    risk: safe
+    commands:
+    - ntp server 216.239.35.0
+    rollback:
+    - no ntp server 216.239.35.0
+- id: ios-remote-syslog
+  title: Logs are sent to a remote syslog server
+  severity: medium
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: ^logging (host )?(\d{1,3}\.){3}\d{1,3}
+  remediation: Configure "logging host <ip>" so logs survive a device failure.
+- id: ios-enable-secret-present
+  title: Enable mode is protected by "enable secret" (hashed)
+  severity: high
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: '^enable secret '
+  remediation: Use "enable secret" (type 5/9), never "enable password".
+- id: ios-no-enable-password
+  title: The weak "enable password" (reversible) is not used
+  severity: high
+  vendor: cisco_ios
+  match_type: regex_absent
+  pattern: '^enable password '
+  remediation: Replace "enable password" with "enable algorithm-type scrypt secret".
+- id: ios-no-http-server
+  title: The HTTP server is disabled (no unencrypted management)
+  severity: high
+  vendor: cisco_ios
+  match_type: regex_absent
+  pattern: ^ip http server\s*$
+  remediation: Disable with "no ip http server"; use SSH or HTTPS only.
+  fix:
+    risk: risky
+    commands:
+    - no ip http server
+    rollback:
+    - ip http server
+- id: ios-ssh-v2
+  title: SSH version 2 is enforced
+  severity: medium
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: ^ip ssh version 2\s*$
+  remediation: Configure "ip ssh version 2".
+  fix:
+    risk: risky
+    commands:
+    - ip ssh version 2
+    rollback:
+    - no ip ssh version 2
+- id: ios-bpdu-guard
+  title: BPDU guard protects PortFast edge ports
+  severity: medium
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: spanning-tree (portfast (edge )?bpduguard|bpduguard enable)
+  remediation: Enable "spanning-tree portfast edge bpduguard default" or per-port
+    bpduguard.
+- id: ios-password-encryption
+  title: service password-encryption is enabled
+  severity: low
+  vendor: cisco_ios
+  match_type: regex_present
+  pattern: ^service password-encryption\s*$
+  remediation: Enable "service password-encryption" (obfuscation for stored passwords).
+  fix:
+    risk: safe
+    commands:
+    - service password-encryption
+    rollback:
+    - no service password-encryption

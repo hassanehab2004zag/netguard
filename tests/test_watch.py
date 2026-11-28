@@ -54,4 +54,4 @@ def test_backup_once_masks_secrets(monkeypatch, tmp_path, sample_config) -> None
     monkeypatch.setattr(_netmiko, "fetch", lambda d, c: sample_config)
     backup_once([device], tmp_path, 1)
     stored = (tmp_path / "configs" / "r1.cfg").read_text(encoding="utf-8")
-    assert "cisco123" not in stored and "public" not in stored
+    assert "cisco123" not in stored and "S3cr3tRW" not in stored

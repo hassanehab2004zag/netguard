@@ -6,8 +6,20 @@ import re
 
 MASK = "******"
 
+# Well-known default SNMP communities are NOT secrets; they stay visible so the
+# compliance engine can flag them. Everything else gets masked.
+_DEFAULT_COMMUNITIES = {"public", "private"}
+
+
+def _mask_snmp(match: re.Match[str]) -> str:
+    value = match.group(2)
+    if value.lower() in _DEFAULT_COMMUNITIES:
+        return match.group(0)
+    return f"{match.group(1)}{MASK}"
+
+
 # (pattern, replacement) applied in order. Group 1 keeps the line shape.
-_PATTERNS: list[tuple[re.Pattern[str], str]] = [
+_PATTERNS: list[tuple[re.Pattern[str], object]] = [
     # Cisco: "enable secret 5 ...", vty "password ..."
     (
         re.compile(
@@ -23,8 +35,8 @@ _PATTERNS: list[tuple[re.Pattern[str], str]] = [
         ),
         rf"\g<1>{MASK}",
     ),
-    # SNMP communities (Cisco style and key=value style)
-    (re.compile(r"(?im)^(\s*snmp-server\s+community\s+)\S+"), rf"\g<1>{MASK}"),
+    # SNMP communities (Cisco style masks via _mask_snmp; key=value always masks)
+    (re.compile(r"(?im)^(\s*snmp-server\s+community\s+)(\S+)"), _mask_snmp),
     (re.compile(r"(?i)(community\s*=\s*)\S+"), rf"\g<1>{MASK}"),
     # pre-shared keys, crypto keys, private keys (line-leading keyword)
     (
@@ -50,5 +62,5 @@ def mask_secrets(config: str) -> str:
     """
     out = config
     for pattern, replacement in _PATTERNS:
-        out = pattern.sub(replacement, out)
+        out = pattern.sub(replacement, out)  # type: ignore[arg-type]
     return out
