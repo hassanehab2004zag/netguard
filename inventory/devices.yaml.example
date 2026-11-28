@@ -1,0 +1,17 @@
+# NetGuard inventory. Secrets are NEVER written here.
+# Each device points at the env vars holding its credentials.
+devices:
+  - name: core-rtr-01
+    host: 192.0.2.1          # TEST-NET-1 example address
+    vendor: cisco_ios        # cisco_ios | cisco_nxos | mikrotik | juniper | fortinet
+    username_env: NETGUARD_USERNAME
+    password_env: NETGUARD_PASSWORD
+    enable_env: NETGUARD_ENABLE
+    group: core
+    tags: [router]
+  - name: edge-mt-01
+    host: 192.0.2.2
+    vendor: mikrotik
+    username_env: NETGUARD_USERNAME
+    password_env: NETGUARD_PASSWORD
+    group: edge
