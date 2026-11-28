@@ -22,7 +22,9 @@ def _status_color(score: float) -> str:
     return "red"
 
 
-def render_html(reports: list[DeviceReport], overall: float) -> str:
+def render_html(
+    reports: list[DeviceReport], overall: float, ai_insights: object = None
+) -> str:
     """Render the full HTML report for a set of device audit reports."""
     env = Environment(
         loader=FileSystemLoader(TEMPLATE_DIR),

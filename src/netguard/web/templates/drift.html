@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetGuard - Drift timeline</title>
+<style>
+  body { margin:0; font-family:system-ui,sans-serif; background:#f8fafc; color:#0f172a; }
+  header { background:#0f172a; color:#fff; padding:1rem 1.5rem; }
+  header a { color:#93c5fd; text-decoration:none; }
+  main { max-width:800px; margin:0 auto; padding:1rem; }
+  .card { background:#fff; border-radius:12px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:1rem; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  td, th { text-align:left; padding:.4rem; border-bottom:1px solid #e2e8f0; }
+  code { background:#f1f5f9; padding:.1rem .3rem; border-radius:4px; }
+</style>
+</head>
+<body>
+<header><a href="/">&larr; Overview</a> <strong style="margin-left:1rem">Drift timeline</strong></header>
+<main>
+  <div class="card">
+    <h2 style="margin-top:0">Config changes (git)</h2>
+    {% if timeline %}
+    <table>
+      <tr><th>When</th><th>Device</th><th>Commit</th><th>Message</th></tr>
+      {% for c in timeline %}
+      <tr><td>{{ c.time }}</td><td>{{ c.device }}</td><td><code>{{ c.hash }}</code></td><td>{{ c.message }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p>No config changes recorded yet.</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Remediation audit trail</h2>
+    {% if changes %}
+    <table>
+      <tr><th>When</th><th>Who</th><th>Device</th><th>Rule</th><th>Action</th><th>Result</th></tr>
+      {% for c in changes %}
+      <tr><td>{{ c.ts }}</td><td>{{ c.who }}</td><td>{{ c.device }}</td><td>{{ c.rule_id }}</td><td>{{ c.action }}</td><td>{{ c.status }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p>No remediation actions yet.</p>{% endif %}
+  </div>
+</main>
+</body>
+</html>

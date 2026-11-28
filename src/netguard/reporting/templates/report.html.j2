@@ -66,6 +66,22 @@
     </div>
     {% endfor %}
   </section>
+  {% if ai_insights %}
+  <section class="card" style="margin-top:1rem">
+    <h2 style="margin-top:0">AI Insights</h2>
+    <p style="white-space:pre-line">{{ ai_insights.executive_summary }}</p>
+    {% for d in ai_insights.devices %}
+    <h3>{{ d.device }}</h3>
+    {% for i in d.issues %}
+    <div class="rule medium">
+      <div class="t">#{{ i.priority }} {{ i.rule_id }}</div>
+      <div>{{ i.explanation }}</div>
+      <div class="d">Risk: {{ i.real_world_risk }}</div>
+    </div>
+    {% endfor %}
+    {% endfor %}
+  </section>
+  {% endif %}
 </main>
 <footer>NetGuard - network config backup, compliance, and drift detection</footer>
 </body>

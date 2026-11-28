@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetGuard Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+<style>
+  body { margin:0; font-family:system-ui,sans-serif; background:#f8fafc; color:#0f172a; }
+  header { background:#0f172a; color:#fff; padding:1rem 1.5rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; }
+  header h1 { margin:0; font-size:1.2rem; }
+  nav a { color:#93c5fd; margin-left:1rem; text-decoration:none; }
+  main { max-width:1000px; margin:0 auto; padding:1rem; }
+  .score { text-align:center; background:#fff; border-radius:12px; padding:1.2rem; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:1rem; }
+  .num { font-size:2.6rem; font-weight:700; }
+  .green{color:#16a34a}.yellow{color:#d97706}.red{color:#dc2626}
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:1rem; }
+  .card { display:block; background:#fff; border-radius:12px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); text-decoration:none; color:inherit; }
+  .card h2 { margin:0 0 .4rem; font-size:1rem; display:flex; justify-content:space-between; }
+  .dot { width:.8rem; height:.8rem; border-radius:50%; display:inline-block; }
+  .dot.green{background:#16a34a}.dot.yellow{background:#d97706}.dot.red{background:#dc2626}
+  button { background:#2563eb; color:#fff; border:0; border-radius:8px; padding:.5rem 1rem; cursor:pointer; }
+  .empty { text-align:center; color:#64748b; padding:2rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NetGuard</h1>
+  <nav><a href="/">Overview</a><a href="/drift">Drift timeline</a></nav>
+</header>
+<main x-data="auditRunner()">
+  {% if data.run %}
+  <div class="score">
+    <div class="num {% if data.run.overall_score >= 90 %}green{% elif data.run.overall_score >= 70 %}yellow{% else %}red{% endif %}">{{ data.run.overall_score }}%</div>
+    <div>overall score - run #{{ data.run.id }} at {{ data.run.ts }}</div>
+  </div>
+  <div class="grid">
+    {% for d in data.devices %}
+    <a class="card" href="/devices/{{ d.device }}">
+      <h2>{{ d.device }} <span class="dot {{ d.status }}"></span></h2>
+      <div>{{ d.vendor }} - {{ d.score }}% - {{ d.failed|length }} failed rule(s)</div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">No audits yet. Run one to see scores.</div>
+  {% endif %}
+  <p style="text-align:center; margin-top:1.5rem;">
+    <button @click="runAudit" x-text="busy ? 'Running...' : 'Run audit now'"></button>
+  </p>
+</main>
+<script>
+function auditRunner() {
+  return {
+    busy: false,
+    async runAudit() {
+      this.busy = true;
+      await fetch('/api/audit/run', {method: 'POST'});
+      location.reload();
+    }
+  }
+}
+</script>
+</body>
+</html>

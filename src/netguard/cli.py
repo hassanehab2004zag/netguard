@@ -192,6 +192,9 @@ def audit(
     output: Optional[Path] = typer.Option(  # noqa: UP045
         None, "--output", "-o", help="Write the report to a file instead of stdout."
     ),
+    explain_ai: bool = typer.Option(
+        False, "--explain", help="Add AI insights to the HTML report (needs ANTHROPIC_API_KEY)."
+    ),
 ) -> None:
     """Score stored configs against the compliance rules."""
     import json
@@ -213,7 +216,16 @@ def audit(
     elif fmt == "html":
         from .reporting.report import render_html
 
-        text = render_html(reports, overall)
+        insights = None
+        if explain_ai:
+            from .ai import AIError
+            from .ai import explain as ai_explain
+
+            try:
+                insights = ai_explain(reports, cache_dir=data_dir / "ai_cache")
+            except AIError as exc:
+                typer.secho(f"warning: AI insights skipped: {exc}", fg=typer.colors.YELLOW)
+        text = render_html(reports, overall, insights)
     else:
         typer.secho(f"error: unknown format '{fmt}' (use json|html)", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2)
@@ -317,6 +329,73 @@ def fix(
             exit_code = 1
     if exit_code:
         raise typer.Exit(code=exit_code)
+
+
+@app.command()
+def explain(
+    device: Optional[str] = typer.Option(  # noqa: UP045
+        None, "--device", "-d", help="Explain one device only."
+    ),
+    lang: str = typer.Option("en", "--lang", help="Report language: en|ar"),
+    inventory: Path = typer.Option(DEFAULT_INVENTORY, "--inventory", "-i"),
+    data_dir: Path = typer.Option(DEFAULT_DATA_DIR, "--data-dir"),
+    rules_dir: Path = typer.Option(DEFAULT_RULES_DIR, "--rules"),
+    env_file: Path = typer.Option(DEFAULT_ENV_FILE, "--env-file"),
+) -> None:
+    """Plain-language AI explanation of failed rules (needs ANTHROPIC_API_KEY).
+
+    Only failed-rule metadata is sent - never configs, IPs, or hostnames.
+    """
+    load_dotenv(env_file)
+    try:
+        reports, _skipped = run_audits(inventory, data_dir, rules_dir, device)
+    except (InventoryError, ComplianceError) as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+    from .ai import AIError
+    from .ai import explain as ai_explain
+
+    try:
+        insights = ai_explain(reports, lang=lang, cache_dir=data_dir / "ai_cache")
+    except AIError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=1) from exc
+    if insights is None:
+        typer.secho(
+            "ANTHROPIC_API_KEY not set - AI explanations are optional and skipped.",
+            fg=typer.colors.YELLOW,
+        )
+        raise typer.Exit(code=0)
+    typer.secho("Executive summary", bold=True)
+    typer.echo(insights.executive_summary)
+    for dev in insights.devices:
+        typer.secho(f"\n{dev.device}", bold=True)
+        for issue in sorted(dev.issues, key=lambda i: i.priority):
+            typer.echo(f"  #{issue.priority} {issue.rule_id}: {issue.explanation}")
+            typer.echo(f"      risk: {issue.real_world_risk}")
+
+
+@app.command()
+def serve(
+    host: str = typer.Option("127.0.0.1", "--host"),
+    port: int = typer.Option(8000, "--port"),
+    inventory: Path = typer.Option(DEFAULT_INVENTORY, "--inventory", "-i"),
+    data_dir: Path = typer.Option(DEFAULT_DATA_DIR, "--data-dir"),
+    rules_dir: Path = typer.Option(DEFAULT_RULES_DIR, "--rules"),
+) -> None:
+    """Run the web dashboard (basic auth via NETGUARD_WEB_USERNAME/PASSWORD)."""
+    import os
+
+    import uvicorn
+
+    from .web.app import create_app
+
+    if "NETGUARD_WEB_PASSWORD" not in os.environ:
+        typer.secho(
+            "warning: NETGUARD_WEB_PASSWORD not set; using default admin/netguard",
+            fg=typer.colors.YELLOW,
+        )
+    uvicorn.run(create_app(data_dir, inventory, rules_dir), host=host, port=port)
 
 
 @app.command()

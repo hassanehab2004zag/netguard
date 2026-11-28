@@ -8,5 +8,16 @@ services:
     command: watch --interval 30m
     restart: unless-stopped
 
+  dashboard:
+    build: .
+    env_file: .env
+    volumes:
+      - ./inventory/devices.yaml:/app/inventory/devices.yaml:ro
+      - netguard-data:/app/data
+    ports:
+      - "8000:8000"
+    command: serve --host 0.0.0.0 --port 8000
+    restart: unless-stopped
+
 volumes:
   netguard-data:

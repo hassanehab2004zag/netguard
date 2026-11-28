@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetGuard - {{ name }}</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
+<style>
+  body { margin:0; font-family:system-ui,sans-serif; background:#f8fafc; color:#0f172a; }
+  header { background:#0f172a; color:#fff; padding:1rem 1.5rem; }
+  header a { color:#93c5fd; text-decoration:none; }
+  main { max-width:1000px; margin:0 auto; padding:1rem; }
+  .card { background:#fff; border-radius:12px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); margin-bottom:1rem; }
+  pre { background:#0f172a; color:#e2e8f0; padding:1rem; border-radius:8px; overflow:auto; font-size:.78rem; max-height:400px; }
+  .rule { border-left:3px solid #cbd5e1; padding:.4rem .6rem; margin-bottom:.5rem; background:#f1f5f9; border-radius:0 8px 8px 0; }
+  .rule.critical{border-color:#7f1d1d}.rule.high{border-color:#dc2626}.rule.medium{border-color:#d97706}.rule.low{border-color:#64748b}
+  .t { font-weight:600; font-size:.9rem; } .r { font-size:.85rem; } .r::before{content:"Fix: "; font-weight:600;}
+  .badge { font-size:.72rem; padding:.1rem .5rem; border-radius:999px; color:#fff; text-transform:uppercase; }
+  .badge.critical{background:#7f1d1d}.badge.high{background:#dc2626}.badge.medium{background:#d97706}.badge.low{background:#64748b}
+</style>
+</head>
+<body>
+<header><a href="/">&larr; Overview</a> <strong style="margin-left:1rem">{{ name }}</strong></header>
+<main x-data="devicePage('{{ name }}')" x-init="load">
+  <div class="card"><h2 style="margin-top:0">Score history</h2><canvas id="history"></canvas></div>
+  <div class="card">
+    <h2 style="margin-top:0">Failed rules (latest run)</h2>
+    <template x-for="rule in failed" :key="rule.rule_id">
+      <div class="rule" :class="rule.severity">
+        <div class="t"><span class="badge" :class="rule.severity" x-text="rule.severity"></span> <span x-text="rule.title"></span></div>
+        <div class="r" x-text="rule.remediation"></div>
+      </div>
+    </template>
+    <p x-show="failed.length === 0">All checks passed in the latest run.</p>
+  </div>
+  <div class="card">
+    <h2 style="margin-top:0">Config diff (full history)</h2>
+    {% if diff %}<pre>{{ diff }}</pre>{% else %}<p>No changes recorded yet.</p>{% endif %}
+  </div>
+</main>
+<script>
+function devicePage(name) {
+  return {
+    failed: [],
+    async load() {
+      const latest = await (await fetch('/api/audits/latest')).json();
+      const me = (latest.devices || []).find(d => d.device === name);
+      this.failed = me ? me.failed : [];
+      const history = await (await fetch(`/api/devices/${name}/history`)).json();
+      new Chart(document.getElementById('history'), {
+        type: 'line',
+        data: {
+          labels: history.map(h => h.ts),
+          datasets: [{label: 'score', data: history.map(h => h.score), borderColor: '#2563eb', tension: .3}]
+        },
+        options: {scales: {y: {min: 0, max: 100}}}
+      });
+    }
+  }
+}
+</script>
+</body>
+</html>
