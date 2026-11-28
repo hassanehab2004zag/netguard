@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetGuard Compliance Report</title>
+<style>
+  :root { --green:#16a34a; --yellow:#d97706; --red:#dc2626; --bg:#f8fafc; --card:#ffffff; --text:#0f172a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:1.5rem; background:#0f172a; color:#fff; }
+  header h1 { margin:0; font-size:1.4rem; }
+  header p { margin:.3rem 0 0; opacity:.75; font-size:.85rem; }
+  main { max-width:1000px; margin:0 auto; padding:1rem; }
+  .overall { text-align:center; padding:1.2rem; margin:1rem 0; background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .overall .num { font-size:3rem; font-weight:700; }
+  .green { color:var(--green); } .yellow { color:var(--yellow); } .red { color:var(--red); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:1rem; }
+  .card { background:var(--card); border-radius:12px; padding:1rem; box-shadow:0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { margin:0; font-size:1.05rem; display:flex; justify-content:space-between; align-items:center; }
+  .badge { font-size:.75rem; padding:.15rem .5rem; border-radius:999px; color:#fff; }
+  .badge.green { background:var(--green); } .badge.yellow { background:var(--yellow); } .badge.red { background:var(--red); }
+  .sev { margin-top:.8rem; }
+  .sev h3 { margin:0 0 .4rem; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; }
+  .rule { border-left:3px solid #cbd5e1; padding:.4rem .6rem; margin-bottom:.5rem; background:#f1f5f9; border-radius:0 8px 8px 0; }
+  .rule.critical { border-color:#7f1d1d; } .rule.high { border-color:var(--red); }
+  .rule.medium { border-color:var(--yellow); } .rule.low { border-color:#64748b; }
+  .rule .t { font-weight:600; font-size:.9rem; }
+  .rule .d { font-size:.8rem; color:#475569; font-family:ui-monospace,monospace; word-break:break-all; }
+  .rule .r { font-size:.85rem; margin-top:.2rem; }
+  .rule .r::before { content:"Fix: "; font-weight:600; }
+  .ok { color:var(--green); font-size:.9rem; margin-top:.6rem; }
+  footer { text-align:center; font-size:.75rem; color:#64748b; padding:1.5rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NetGuard Compliance Report</h1>
+  <p>Generated {{ generated_at }}</p>
+</header>
+<main>
+  <section class="overall">
+    <div class="num {{ overall_color }}">{{ overall }}%</div>
+    <div>overall compliance score across {{ devices|length }} device(s)</div>
+  </section>
+  <section class="grid">
+    {% for d in devices %}
+    <div class="card">
+      <h2>{{ d.report.device }} <span class="badge {{ d.color }}">{{ d.report.score }}%</span></h2>
+      {% if d.failed_by_severity %}
+        {% for sev, rules in d.failed_by_severity %}
+        <div class="sev">
+          <h3 class="{{ sev }}">{{ sev }} ({{ rules|length }})</h3>
+          {% for r in rules %}
+          <div class="rule {{ sev }}">
+            <div class="t">{{ r.title }}</div>
+            {% if r.detail %}<div class="d">{{ r.detail }}</div>{% endif %}
+            <div class="r">{{ r.remediation }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="ok">All checks passed.</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </section>
+</main>
+<footer>NetGuard - network config backup, compliance, and drift detection</footer>
+</body>
+</html>

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Optional
@@ -9,12 +11,14 @@ from typing import Optional
 import typer
 
 from . import __version__
+from .alerts import configured_alerters, send_alerts
+from .alerts.base import Alerter
 from .collectors.parallel import collect_all
 from .compliance.engine import ComplianceError, audit_device, load_rules
-from .git_store import GitStore, GitStoreError
+from .git_store import GitStore, GitStoreError, SaveResult
 from .inventory import InventoryError, find_device, load_inventory
 from .logging_config import setup_logging
-from .models import CollectStatus
+from .models import CollectResult, CollectStatus, Device
 from .sanitize import mask_secrets
 from .settings import load_dotenv, resolve_credentials
 
@@ -65,12 +69,9 @@ def backup(
         typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from exc
 
-    store = GitStore(data_dir)
-    results = collect_all(devices, resolve_credentials, workers=workers)
     failures = 0
-    for result in results:
-        if result.status is CollectStatus.OK and result.config is not None:
-            saved = store.save(result.device, mask_secrets(result.config))
+    for result, saved in backup_once(devices, data_dir, workers):
+        if saved is not None:
             state = f"committed {saved.commit_hash}" if saved.committed else "unchanged"
             typer.secho(
                 f"[ok] {result.device}: {state} ({result.duration_s}s)", fg=typer.colors.GREEN
@@ -82,6 +83,81 @@ def backup(
             )
     if failures:
         raise typer.Exit(code=1)
+
+
+def backup_once(
+    devices: list[Device], data_dir: Path, workers: int
+) -> list[tuple[CollectResult, SaveResult | None]]:
+    """Collect, sanitize, and store every device. Shared by backup and watch."""
+    store = GitStore(data_dir)
+    outcomes: list[tuple[CollectResult, SaveResult | None]] = []
+    for result in collect_all(devices, resolve_credentials, workers=workers):
+        saved = None
+        if result.status is CollectStatus.OK and result.config is not None:
+            saved = store.save(result.device, mask_secrets(result.config))
+        outcomes.append((result, saved))
+    return outcomes
+
+
+def parse_interval(text: str) -> int:
+    """Parse '30m', '10s', '1h' into seconds."""
+    match = re.fullmatch(r"(\d+)\s*([smh])", text.strip().lower())
+    if not match:
+        raise ValueError(f"bad interval '{text}' (use e.g. 30s, 30m, 1h)")
+    amount, unit = int(match.group(1)), match.group(2)
+    return amount * {"s": 1, "m": 60, "h": 3600}[unit]
+
+
+def watch_cycle(
+    devices: list[Device], data_dir: Path, workers: int, alerters: list[Alerter]
+) -> list[tuple[CollectResult, SaveResult | None]]:
+    """One backup pass; sends a drift alert for every device that changed."""
+    outcomes = backup_once(devices, data_dir, workers)
+    for result, saved in outcomes:
+        if saved is not None and saved.committed:
+            send_alerts(
+                f"NetGuard drift: {result.device} config changed",
+                f"Device: {result.device}\n{saved.diff_stat}\ncommit: {saved.commit_hash}",
+                alerters,
+            )
+    return outcomes
+
+
+@app.command()
+def watch(
+    interval: str = typer.Option("30m", "--interval", help="Poll interval: 30s, 30m, 1h..."),
+    inventory: Path = typer.Option(DEFAULT_INVENTORY, "--inventory", "-i"),
+    data_dir: Path = typer.Option(DEFAULT_DATA_DIR, "--data-dir"),
+    env_file: Path = typer.Option(DEFAULT_ENV_FILE, "--env-file"),
+    workers: int = typer.Option(10, "--workers", "-w", min=1, max=50),
+) -> None:
+    """Scheduled backup loop with drift alerts on Telegram/Slack/email."""
+    load_dotenv(env_file)
+    try:
+        seconds = parse_interval(interval)
+        devices = load_inventory(inventory)
+    except (ValueError, InventoryError) as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+    alerters = configured_alerters()
+    if not alerters:
+        typer.secho(
+            "warning: no alert channel configured "
+            "(set NETGUARD_TELEGRAM_*, NETGUARD_SLACK_WEBHOOK_URL or NETGUARD_SMTP_*)",
+            fg=typer.colors.YELLOW,
+        )
+    typer.echo(f"watching {len(devices)} device(s) every {interval} - Ctrl+C to stop")
+    try:
+        while True:
+            for result, saved in watch_cycle(devices, data_dir, workers, alerters):
+                if saved is not None and saved.committed:
+                    typer.secho(
+                        f"[drift] {result.device}: commit {saved.commit_hash}",
+                        fg=typer.colors.YELLOW,
+                    )
+            time.sleep(seconds)
+    except KeyboardInterrupt:
+        typer.echo("stopped.")
 
 
 def run_audits(
