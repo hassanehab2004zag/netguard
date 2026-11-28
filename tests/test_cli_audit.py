@@ -35,7 +35,8 @@ def test_audit_json(monkeypatch, tmp_path, sample_config) -> None:
     )
     assert result.exit_code == 1  # r1 has failing rules
     assert "[skip] ghost" in result.output
-    payload = json.loads(result.output.split("[skip] ghost: no stored config (run backup first)\n")[-1])
+    skip_line = "[skip] ghost: no stored config (run backup first)\n"
+    payload = json.loads(result.output.split(skip_line)[-1])
     assert 0.0 <= payload["overall_score"] < 100.0
     (r1,) = payload["devices"]
     assert r1["device"] == "r1"
