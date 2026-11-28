@@ -1,0 +1,12 @@
+services:
+  netguard:
+    build: .
+    env_file: .env
+    volumes:
+      - ./inventory/devices.yaml:/app/inventory/devices.yaml:ro
+      - netguard-data:/app/data
+    command: watch --interval 30m
+    restart: unless-stopped
+
+volumes:
+  netguard-data:

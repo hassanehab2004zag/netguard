@@ -1,0 +1,21 @@
+# Containerlab demo topology for NetGuard.
+# MikroTik CHR images are freely available; build them with vrnetlab:
+#   https://github.com/vrnetlab/vrnetlab/tree/master/routeros
+name: netguard-lab
+
+topology:
+  nodes:
+    mt1:
+      kind: vr-mikrotik_ros
+      image: vrnetlab/mikrotik_routeros:7.16
+      env:
+        USERNAME: admin
+        PASSWORD: admin
+    mt2:
+      kind: vr-mikrotik_ros
+      image: vrnetlab/mikrotik_routeros:7.16
+      env:
+        USERNAME: admin
+        PASSWORD: admin
+  links:
+    - endpoints: ["mt1:eth1", "mt2:eth1"]
