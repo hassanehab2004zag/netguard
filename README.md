@@ -1,6 +1,6 @@
 # NetGuard
 
-[![CI](https://github.com/hassanehab/netguard/actions/workflows/ci.yml/badge.svg)](https://github.com/hassanehab/netguard/actions/workflows/ci.yml)
+[![CI](https://github.com/hassanehab2004zag/netguard/actions/workflows/ci.yml/badge.svg)](https://github.com/hassanehab2004zag/netguard/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org)
 [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -56,7 +56,7 @@ detection for Cisco IOS/NX-OS, MikroTik, Juniper, and Fortinet devices.
 ## Quickstart
 
 ```bash
-git clone https://github.com/hassanehab/netguard && cd netguard
+git clone https://github.com/hassanehab2004zag/netguard && cd netguard
 python -m venv .venv && source .venv/bin/activate
 pip install -e .
 

@@ -20,7 +20,7 @@
 ## التشغيل السريع
 
 ```bash
-git clone https://github.com/hassanehab/netguard && cd netguard
+git clone https://github.com/hassanehab2004zag/netguard && cd netguard
 python -m venv .venv && source .venv/bin/activate
 pip install -e .
 
