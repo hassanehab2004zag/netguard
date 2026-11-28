@@ -81,6 +81,8 @@ def evaluate_rule(rule: Rule, config: str) -> RuleResult:
         passed=passed,
         detail=detail,
         remediation=rule.remediation,
+        title_ar=rule.title_ar,
+        remediation_ar=rule.remediation_ar,
     )
 
 

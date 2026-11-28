@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetGuard Dashboard</title>
+<title>NetGuard - {{ t.overview }}</title>
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 <style>
   body { margin:0; font-family:system-ui,sans-serif; background:#f8fafc; color:#0f172a; }
@@ -26,27 +26,31 @@
 <body>
 <header>
   <h1>NetGuard</h1>
-  <nav><a href="/">Overview</a><a href="/drift">Drift timeline</a></nav>
+  <nav>
+    <a href="/?lang={{ lang }}">{{ t.overview }}</a>
+    <a href="/drift?lang={{ lang }}">{{ t.drift_timeline }}</a>
+    {% if lang == 'ar' %}<a href="?lang=en">EN</a>{% else %}<a href="?lang=ar">عربي</a>{% endif %}
+  </nav>
 </header>
 <main x-data="auditRunner()">
   {% if data.run %}
   <div class="score">
     <div class="num {% if data.run.overall_score >= 90 %}green{% elif data.run.overall_score >= 70 %}yellow{% else %}red{% endif %}">{{ data.run.overall_score }}%</div>
-    <div>overall score - run #{{ data.run.id }} at {{ data.run.ts }}</div>
+    <div>{{ t.overall_score }} - {{ t.run }} #{{ data.run.id }} {{ t.at }} {{ data.run.ts }}</div>
   </div>
   <div class="grid">
     {% for d in data.devices %}
     <a class="card" href="/devices/{{ d.device }}">
       <h2>{{ d.device }} <span class="dot {{ d.status }}"></span></h2>
-      <div>{{ d.vendor }} - {{ d.score }}% - {{ d.failed|length }} failed rule(s)</div>
+      <div>{{ d.vendor }} - {{ d.score }}% - {{ d.failed|length }} {{ t.failed_rules_n }}</div>
     </a>
     {% endfor %}
   </div>
   {% else %}
-  <div class="empty">No audits yet. Run one to see scores.</div>
+  <div class="empty">{{ t.no_audits }}</div>
   {% endif %}
   <p style="text-align:center; margin-top:1.5rem;">
-    <button @click="runAudit" x-text="busy ? 'Running...' : 'Run audit now'"></button>
+    <button @click="runAudit" x-text="busy ? '{{ t.running }}' : '{{ t.run_audit }}'"></button>
   </p>
 </main>
 <script>

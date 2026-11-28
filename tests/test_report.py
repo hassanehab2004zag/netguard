@@ -50,3 +50,29 @@ def test_perfect_score_shows_ok() -> None:
     html = render_html([report], report.score)
     assert report.score == 100.0
     assert "All checks passed." in html
+
+
+def test_ai_insights_render(sample_config) -> None:
+    from netguard.ai.explainer import (
+        DeviceExplanation,
+        ExplanationReport,
+        IssueExplanation,
+    )
+
+    reports, score = _reports(sample_config)
+    insights = ExplanationReport(
+        devices=[
+            DeviceExplanation(
+                device="core-rtr-01",
+                issues=[
+                    IssueExplanation(
+                        rule_id="x", explanation="why", real_world_risk="bad", priority=1
+                    )
+                ],
+            )
+        ],
+        executive_summary="summary line",
+    )
+    html = render_html(reports, score, insights)
+    assert "AI Insights" in html
+    assert "summary line" in html

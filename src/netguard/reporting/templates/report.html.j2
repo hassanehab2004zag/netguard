@@ -1,16 +1,19 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}" class="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetGuard Compliance Report</title>
+<title>NetGuard Compliance Report | تقرير الامتثال</title>
 <style>
   :root { --green:#16a34a; --yellow:#d97706; --red:#dc2626; --bg:#f8fafc; --card:#ffffff; --text:#0f172a; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
-  header { padding:1.5rem; background:#0f172a; color:#fff; }
+  header { padding:1.5rem; background:#0f172a; color:#fff; display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:.5rem; }
   header h1 { margin:0; font-size:1.4rem; }
   header p { margin:.3rem 0 0; opacity:.75; font-size:.85rem; }
+  .lang-toggle button { background:#1e293b; color:#fff; border:1px solid #475569; border-radius:8px; padding:.3rem .8rem; cursor:pointer; }
+  .lang-toggle button.active { background:#2563eb; border-color:#2563eb; }
+  html.en .l-ar { display:none; } html.ar .l-en { display:none; }
   main { max-width:1000px; margin:0 auto; padding:1rem; }
   .overall { text-align:center; padding:1.2rem; margin:1rem 0; background:var(--card); border-radius:12px; box-shadow:0 1px 3px rgba(0,0,0,.08); }
   .overall .num { font-size:3rem; font-weight:700; }
@@ -22,26 +25,35 @@
   .badge.green { background:var(--green); } .badge.yellow { background:var(--yellow); } .badge.red { background:var(--red); }
   .sev { margin-top:.8rem; }
   .sev h3 { margin:0 0 .4rem; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em; }
-  .rule { border-left:3px solid #cbd5e1; padding:.4rem .6rem; margin-bottom:.5rem; background:#f1f5f9; border-radius:0 8px 8px 0; }
+  .rule { border-inline-start:3px solid #cbd5e1; padding:.4rem .6rem; margin-bottom:.5rem; background:#f1f5f9; border-radius:0 8px 8px 0; }
+  html[dir=rtl] .rule { border-radius:8px 0 0 8px; }
   .rule.critical { border-color:#7f1d1d; } .rule.high { border-color:var(--red); }
   .rule.medium { border-color:var(--yellow); } .rule.low { border-color:#64748b; }
   .rule .t { font-weight:600; font-size:.9rem; }
-  .rule .d { font-size:.8rem; color:#475569; font-family:ui-monospace,monospace; word-break:break-all; }
+  .rule .d { font-size:.8rem; color:#475569; font-family:ui-monospace,monospace; word-break:break-all; direction:ltr; text-align:start; }
   .rule .r { font-size:.85rem; margin-top:.2rem; }
-  .rule .r::before { content:"Fix: "; font-weight:600; }
   .ok { color:var(--green); font-size:.9rem; margin-top:.6rem; }
   footer { text-align:center; font-size:.75rem; color:#64748b; padding:1.5rem; }
 </style>
 </head>
 <body>
 <header>
-  <h1>NetGuard Compliance Report</h1>
-  <p>Generated {{ generated_at }}</p>
+  <div>
+    <h1><span class="l-en">NetGuard Compliance Report</span><span class="l-ar">تقرير امتثال NetGuard</span></h1>
+    <p><span class="l-en">Generated</span><span class="l-ar">اتعمل</span> {{ generated_at }}</p>
+  </div>
+  <div class="lang-toggle">
+    <button id="btn-en" onclick="setLang('en')">EN</button>
+    <button id="btn-ar" onclick="setLang('ar')">عربي</button>
+  </div>
 </header>
 <main>
   <section class="overall">
     <div class="num {{ overall_color }}">{{ overall }}%</div>
-    <div>overall compliance score across {{ devices|length }} device(s)</div>
+    <div>
+      <span class="l-en">overall compliance score across {{ devices|length }} device(s)</span>
+      <span class="l-ar">النتيجة الكلية للامتثال على {{ devices|length }} جهاز</span>
+    </div>
   </section>
   <section class="grid">
     {% for d in devices %}
@@ -50,25 +62,27 @@
       {% if d.failed_by_severity %}
         {% for sev, rules in d.failed_by_severity %}
         <div class="sev">
-          <h3 class="{{ sev }}">{{ sev }} ({{ rules|length }})</h3>
+          <h3 class="{{ sev }}"><span class="l-en">{{ sev }}</span><span class="l-ar">{{ {'critical': 'حرج', 'high': 'عالي', 'medium': 'متوسط', 'low': 'منخفض'}[sev|string] }}</span> ({{ rules|length }})</h3>
           {% for r in rules %}
           <div class="rule {{ sev }}">
-            <div class="t">{{ r.title }}</div>
+            <div class="t l-en">{{ r.title }}</div>
+            <div class="t l-ar">{{ r.title_ar or r.title }}</div>
             {% if r.detail %}<div class="d">{{ r.detail }}</div>{% endif %}
-            <div class="r">{{ r.remediation }}</div>
+            <div class="r l-en"><strong>Fix: </strong>{{ r.remediation }}</div>
+            <div class="r l-ar"><strong>الإصلاح: </strong>{{ r.remediation_ar or r.remediation }}</div>
           </div>
           {% endfor %}
         </div>
         {% endfor %}
       {% else %}
-        <div class="ok">All checks passed.</div>
+        <div class="ok"><span class="l-en">All checks passed.</span><span class="l-ar">كل الفحوصات نجحت.</span></div>
       {% endif %}
     </div>
     {% endfor %}
   </section>
   {% if ai_insights %}
   <section class="card" style="margin-top:1rem">
-    <h2 style="margin-top:0">AI Insights</h2>
+    <h2 style="margin-top:0"><span class="l-en">AI Insights</span><span class="l-ar">رؤى الذكاء الاصطناعي</span></h2>
     <p style="white-space:pre-line">{{ ai_insights.executive_summary }}</p>
     {% for d in ai_insights.devices %}
     <h3>{{ d.device }}</h3>
@@ -83,6 +97,19 @@
   </section>
   {% endif %}
 </main>
-<footer>NetGuard - network config backup, compliance, and drift detection</footer>
+<footer>NetGuard - <span class="l-en">network config backup, compliance, and drift detection</span><span class="l-ar">نسخ احتياطي لإعدادات الشبكة وفحص امتثال وكشف تغييرات</span></footer>
+<script>
+function setLang(l) {
+  document.documentElement.className = l;
+  document.documentElement.lang = l;
+  document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
+  document.getElementById('btn-en').classList.toggle('active', l === 'en');
+  document.getElementById('btn-ar').classList.toggle('active', l === 'ar');
+  try { localStorage.setItem('ng-lang', l); } catch (e) {}
+}
+setLang((function () {
+  try { return localStorage.getItem('ng-lang') || '{{ lang }}'; } catch (e) { return '{{ lang }}'; }
+})());
+</script>
 </body>
 </html>

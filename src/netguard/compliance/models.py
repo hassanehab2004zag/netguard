@@ -48,6 +48,8 @@ class Rule(BaseModel):
     match_type: MatchType
     pattern: str
     remediation: str
+    title_ar: str | None = None
+    remediation_ar: str | None = None
     fix: FixBlock | None = None
 
 
@@ -60,6 +62,8 @@ class RuleResult(BaseModel):
     passed: bool
     detail: str | None = None
     remediation: str
+    title_ar: str | None = None
+    remediation_ar: str | None = None
 
 
 class DeviceReport(BaseModel):

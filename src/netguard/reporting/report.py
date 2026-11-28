@@ -23,7 +23,10 @@ def _status_color(score: float) -> str:
 
 
 def render_html(
-    reports: list[DeviceReport], overall: float, ai_insights: object = None
+    reports: list[DeviceReport],
+    overall: float,
+    ai_insights: object = None,
+    lang: str = "en",
 ) -> str:
     """Render the full HTML report for a set of device audit reports."""
     env = Environment(
@@ -50,4 +53,6 @@ def render_html(
         overall_color=_status_color(overall),
         devices=devices,
         generated_at=datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC"),
+        ai_insights=ai_insights,
+        lang=lang if lang in ("en", "ar") else "en",
     )

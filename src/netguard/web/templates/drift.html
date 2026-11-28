@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetGuard - Drift timeline</title>
+<title>NetGuard - {{ t.drift_timeline }}</title>
 <style>
   body { margin:0; font-family:system-ui,sans-serif; background:#f8fafc; color:#0f172a; }
   header { background:#0f172a; color:#fff; padding:1rem 1.5rem; }
@@ -16,29 +16,29 @@
 </style>
 </head>
 <body>
-<header><a href="/">&larr; Overview</a> <strong style="margin-left:1rem">Drift timeline</strong></header>
+<header><a href="/?lang={{ lang }}">&larr; {{ t.overview }}</a> <strong style="margin-inline-start:1rem">{{ t.drift_timeline }}</strong> {% if lang == 'ar' %}<a href="?lang=en" style="margin-inline-start:1rem">EN</a>{% else %}<a href="?lang=ar" style="margin-inline-start:1rem">عربي</a>{% endif %}</header>
 <main>
   <div class="card">
-    <h2 style="margin-top:0">Config changes (git)</h2>
+    <h2 style="margin-top:0">{{ t.config_changes }}</h2>
     {% if timeline %}
     <table>
-      <tr><th>When</th><th>Device</th><th>Commit</th><th>Message</th></tr>
+      <tr><th>{{ t.when }}</th><th>{{ t.device }}</th><th>{{ t.commit }}</th><th>{{ t.message }}</th></tr>
       {% for c in timeline %}
       <tr><td>{{ c.time }}</td><td>{{ c.device }}</td><td><code>{{ c.hash }}</code></td><td>{{ c.message }}</td></tr>
       {% endfor %}
     </table>
-    {% else %}<p>No config changes recorded yet.</p>{% endif %}
+    {% else %}<p>{{ t.no_config_changes }}</p>{% endif %}
   </div>
   <div class="card">
-    <h2 style="margin-top:0">Remediation audit trail</h2>
+    <h2 style="margin-top:0">{{ t.remediation_trail }}</h2>
     {% if changes %}
     <table>
-      <tr><th>When</th><th>Who</th><th>Device</th><th>Rule</th><th>Action</th><th>Result</th></tr>
+      <tr><th>{{ t.when }}</th><th>{{ t.who }}</th><th>{{ t.device }}</th><th>{{ t.rule }}</th><th>{{ t.action }}</th><th>{{ t.result }}</th></tr>
       {% for c in changes %}
       <tr><td>{{ c.ts }}</td><td>{{ c.who }}</td><td>{{ c.device }}</td><td>{{ c.rule_id }}</td><td>{{ c.action }}</td><td>{{ c.status }}</td></tr>
       {% endfor %}
     </table>
-    {% else %}<p>No remediation actions yet.</p>{% endif %}
+    {% else %}<p>{{ t.no_remediation }}</p>{% endif %}
   </div>
 </main>
 </body>

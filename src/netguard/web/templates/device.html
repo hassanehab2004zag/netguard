@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang }}" dir="{{ 'rtl' if lang == 'ar' else 'ltr' }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -21,28 +21,33 @@
 </style>
 </head>
 <body>
-<header><a href="/">&larr; Overview</a> <strong style="margin-left:1rem">{{ name }}</strong></header>
+<header><a href="/?lang={{ lang }}">&larr; {{ t.overview }}</a> <strong style="margin-inline-start:1rem">{{ name }}</strong> {% if lang == 'ar' %}<a href="?lang=en" style="margin-inline-start:1rem">EN</a>{% else %}<a href="?lang=ar" style="margin-inline-start:1rem">عربي</a>{% endif %}</header>
 <main x-data="devicePage('{{ name }}')" x-init="load">
-  <div class="card"><h2 style="margin-top:0">Score history</h2><canvas id="history"></canvas></div>
+  <div class="card"><h2 style="margin-top:0">{{ t.score_history }}</h2><canvas id="history"></canvas></div>
   <div class="card">
-    <h2 style="margin-top:0">Failed rules (latest run)</h2>
+    <h2 style="margin-top:0">{{ t.failed_rules_latest }}</h2>
     <template x-for="rule in failed" :key="rule.rule_id">
       <div class="rule" :class="rule.severity">
-        <div class="t"><span class="badge" :class="rule.severity" x-text="rule.severity"></span> <span x-text="rule.title"></span></div>
-        <div class="r" x-text="rule.remediation"></div>
+        <div class="t"><span class="badge" :class="rule.severity" x-text="rule.severity"></span> <span x-text="pick(rule, 'title')"></span></div>
+        <div class="r" x-text="'{{ t.fix }}: ' + pick(rule, 'remediation')"></div>
       </div>
     </template>
-    <p x-show="failed.length === 0">All checks passed in the latest run.</p>
+    <p x-show="failed.length === 0">{{ t.all_passed }}</p>
   </div>
   <div class="card">
-    <h2 style="margin-top:0">Config diff (full history)</h2>
-    {% if diff %}<pre>{{ diff }}</pre>{% else %}<p>No changes recorded yet.</p>{% endif %}
+    <h2 style="margin-top:0">{{ t.config_diff }}</h2>
+    {% if diff %}<pre style="direction:ltr; text-align:left">{{ diff }}</pre>{% else %}<p>{{ t.no_changes }}</p>{% endif %}
   </div>
 </main>
 <script>
 function devicePage(name) {
   return {
     failed: [],
+    lang: '{{ lang }}',
+    pick(rule, field) {
+      const ar = rule[field + '_ar'];
+      return (this.lang === 'ar' && ar) ? ar : rule[field];
+    },
     async load() {
       const latest = await (await fetch('/api/audits/latest')).json();
       const me = (latest.devices || []).find(d => d.device === name);

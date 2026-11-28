@@ -16,6 +16,7 @@ from ..git_store import GitStore
 from ..inventory import load_inventory
 from ..remediation import read_log
 from .db import Store
+from .i18n import strings
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 
@@ -48,13 +49,17 @@ def create_app(
         return store.latest_payload()
 
     @app.get("/")
-    def overview(request: Request, user: str = Depends(auth)):
+    def overview(request: Request, user: str = Depends(auth), lang: str = "en"):
         return templates.TemplateResponse(
-            request, "overview.html", {"data": _latest_payload(), "user": user}
+            request,
+            "overview.html",
+            {"data": _latest_payload(), "user": user, "lang": lang, "t": strings(lang)},
         )
 
     @app.get("/devices/{name}")
-    def device_detail(request: Request, name: str, user: str = Depends(auth)):
+    def device_detail(
+        request: Request, name: str, user: str = Depends(auth), lang: str = "en"
+    ):
         git = GitStore(data_dir)
         diff = ""
         try:
@@ -62,11 +67,13 @@ def create_app(
         except Exception:
             diff = ""
         return templates.TemplateResponse(
-            request, "device.html", {"name": name, "diff": diff, "user": user}
+            request,
+            "device.html",
+            {"name": name, "diff": diff, "user": user, "lang": lang, "t": strings(lang)},
         )
 
     @app.get("/drift")
-    def drift(request: Request, user: str = Depends(auth)):
+    def drift(request: Request, user: str = Depends(auth), lang: str = "en"):
         git = GitStore(data_dir)
         timeline = []
         for name in git.history_devices():
@@ -74,8 +81,15 @@ def create_app(
                 timeline.append({"device": name, **commit})
         timeline.sort(key=lambda c: c["time"], reverse=True)
         return templates.TemplateResponse(
-            request, "drift.html",
-            {"timeline": timeline, "changes": read_log(data_dir), "user": user},
+            request,
+            "drift.html",
+            {
+                "timeline": timeline,
+                "changes": read_log(data_dir),
+                "user": user,
+                "lang": lang,
+                "t": strings(lang),
+            },
         )
 
     @app.get("/api/devices")

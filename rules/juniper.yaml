@@ -1,30 +1,37 @@
-# Juniper Junos compliance rules.
 rules:
-  - id: junos-no-telnet
-    title: Telnet service is not enabled
-    severity: high
-    vendor: juniper
-    match_type: regex_absent
-    pattern: '^\s*telnet\s*\{'
-    remediation: Remove "system services telnet"; use SSH.
-  - id: junos-root-login-denied
-    title: Root login over SSH is denied
-    severity: high
-    vendor: juniper
-    match_type: regex_present
-    pattern: 'root-login deny'
-    remediation: Set "system services ssh root-login deny".
-  - id: junos-ntp-configured
-    title: NTP is configured
-    severity: medium
-    vendor: juniper
-    match_type: regex_present
-    pattern: '^\s*ntp\s*\{'
-    remediation: Configure "system ntp server <ip>".
-  - id: junos-syslog-configured
-    title: Syslog export is configured
-    severity: medium
-    vendor: juniper
-    match_type: regex_present
-    pattern: '^\s*syslog\s*\{'
-    remediation: Configure "system syslog host <ip> any any".
+- id: junos-no-telnet
+  title: Telnet service is not enabled
+  severity: high
+  vendor: juniper
+  match_type: regex_absent
+  pattern: ^\s*telnet\s*\{
+  remediation: Remove "system services telnet"; use SSH.
+  title_ar: خدمة Telnet غير مفعّلة
+  remediation_ar: شيل "system services telnet" واستخدم SSH.
+- id: junos-root-login-denied
+  title: Root login over SSH is denied
+  severity: high
+  vendor: juniper
+  match_type: regex_present
+  pattern: root-login deny
+  remediation: Set "system services ssh root-login deny".
+  title_ar: دخول root عبر SSH ممنوع
+  remediation_ar: ظبط "system services ssh root-login deny".
+- id: junos-ntp-configured
+  title: NTP is configured
+  severity: medium
+  vendor: juniper
+  match_type: regex_present
+  pattern: ^\s*ntp\s*\{
+  remediation: Configure "system ntp server <ip>".
+  title_ar: NTP مظبوط
+  remediation_ar: ظبط "system ntp server <ip>".
+- id: junos-syslog-configured
+  title: Syslog export is configured
+  severity: medium
+  vendor: juniper
+  match_type: regex_present
+  pattern: ^\s*syslog\s*\{
+  remediation: Configure "system syslog host <ip> any any".
+  title_ar: تصدير syslog مظبوط
+  remediation_ar: ظبط "system syslog host <ip> any any".

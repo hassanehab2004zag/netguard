@@ -63,6 +63,8 @@ class FailedRule(Base):
     severity: Mapped[str] = mapped_column(String(16))
     detail: Mapped[str | None] = mapped_column(String(512), nullable=True)
     remediation: Mapped[str] = mapped_column(String(512))
+    title_ar: Mapped[str | None] = mapped_column(String(512), nullable=True)
+    remediation_ar: Mapped[str | None] = mapped_column(String(512), nullable=True)
     score: Mapped[DeviceScore] = relationship(back_populates="failed_rules")
 
 
@@ -88,6 +90,8 @@ class Store:
                         severity=str(r.severity),
                         detail=r.detail,
                         remediation=r.remediation,
+                        title_ar=r.title_ar,
+                        remediation_ar=r.remediation_ar,
                     )
                     for r in report.failed
                 ]
@@ -131,6 +135,8 @@ class Store:
                                 "severity": f.severity,
                                 "detail": f.detail,
                                 "remediation": f.remediation,
+                                "title_ar": f.title_ar,
+                                "remediation_ar": f.remediation_ar,
                             }
                             for f in d.failed_rules
                         ],

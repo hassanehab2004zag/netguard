@@ -1,37 +1,46 @@
-# Cisco NX-OS compliance rules.
 rules:
-  - id: nxos-no-telnet
-    title: Telnet server feature is disabled
-    severity: high
-    vendor: cisco_nxos
-    match_type: regex_absent
-    pattern: '^feature telnet\s*$'
-    remediation: Disable with "no feature telnet"; use SSH.
-  - id: nxos-ssh-enabled
-    title: SSH server feature is enabled
-    severity: medium
-    vendor: cisco_nxos
-    match_type: regex_present
-    pattern: '^feature ssh\s*$'
-    remediation: Enable with "feature ssh".
-  - id: nxos-ntp-configured
-    title: At least one NTP server is configured
-    severity: medium
-    vendor: cisco_nxos
-    match_type: regex_present
-    pattern: '^ntp server '
-    remediation: Configure "ntp server <ip>".
-  - id: nxos-remote-syslog
-    title: Logs are sent to a remote syslog server
-    severity: medium
-    vendor: cisco_nxos
-    match_type: regex_present
-    pattern: '^logging server '
-    remediation: Configure "logging server <ip>".
-  - id: nxos-no-default-snmp-community
-    title: SNMP is not using the public/private default communities
-    severity: critical
-    vendor: cisco_nxos
-    match_type: regex_absent
-    pattern: '^\s*snmp-server community (public|private)\b'
-    remediation: Remove default communities; use SNMPv3.
+- id: nxos-no-telnet
+  title: Telnet server feature is disabled
+  severity: high
+  vendor: cisco_nxos
+  match_type: regex_absent
+  pattern: ^feature telnet\s*$
+  remediation: Disable with "no feature telnet"; use SSH.
+  title_ar: خاصية Telnet server مقفولة
+  remediation_ar: اقفلها بـ "no feature telnet" واستخدم SSH.
+- id: nxos-ssh-enabled
+  title: SSH server feature is enabled
+  severity: medium
+  vendor: cisco_nxos
+  match_type: regex_present
+  pattern: ^feature ssh\s*$
+  remediation: Enable with "feature ssh".
+  title_ar: خاصية SSH server مفعّلة
+  remediation_ar: فعّلها بـ "feature ssh".
+- id: nxos-ntp-configured
+  title: At least one NTP server is configured
+  severity: medium
+  vendor: cisco_nxos
+  match_type: regex_present
+  pattern: '^ntp server '
+  remediation: Configure "ntp server <ip>".
+  title_ar: وجود سيرفر NTP واحد على الأقل
+  remediation_ar: ظبط "ntp server <ip>".
+- id: nxos-remote-syslog
+  title: Logs are sent to a remote syslog server
+  severity: medium
+  vendor: cisco_nxos
+  match_type: regex_present
+  pattern: '^logging server '
+  remediation: Configure "logging server <ip>".
+  title_ar: إرسال السجلات لسيرفر syslog خارجي
+  remediation_ar: ظبط "logging server <ip>".
+- id: nxos-no-default-snmp-community
+  title: SNMP is not using the public/private default communities
+  severity: critical
+  vendor: cisco_nxos
+  match_type: regex_absent
+  pattern: ^\s*snmp-server community (public|private)\b
+  remediation: Remove default communities; use SNMPv3.
+  title_ar: SNMP لا يستخدم community الافتراضية public/private
+  remediation_ar: شيل الـ communities الافتراضية واستخدم SNMPv3.

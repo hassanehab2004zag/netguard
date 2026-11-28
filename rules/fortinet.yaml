@@ -6,6 +6,8 @@ rules:
   match_type: regex_absent
   pattern: set allowaccess .*\btelnet\b
   remediation: Remove telnet from "set allowaccess" on every interface.
+  title_ar: Telnet مش موجود في allowaccess لأي منفذ
+  remediation_ar: شيل telnet من "set allowaccess" على كل المنافذ.
 - id: fgt-no-http-access
   title: Plain HTTP is not in any interface allowaccess list
   severity: medium
@@ -13,6 +15,8 @@ rules:
   match_type: regex_absent
   pattern: set allowaccess .*\bhttp\b
   remediation: Use HTTPS/SSH only in "set allowaccess".
+  title_ar: HTTP العادي مش موجود في allowaccess لأي منفذ
+  remediation_ar: استخدم HTTPS/SSH بس في "set allowaccess".
 - id: fgt-ntp-enabled
   title: NTP sync is enabled
   severity: medium
@@ -30,6 +34,8 @@ rules:
     - config system ntp
     - set ntpsync disable
     - end
+  title_ar: مزامنة NTP مفعّلة
+  remediation_ar: فعّل "set ntpsync enable" تحت system ntp.
 - id: fgt-remote-syslog
   title: Remote syslog is configured
   severity: medium
@@ -37,6 +43,8 @@ rules:
   match_type: regex_present
   pattern: config log syslogd setting
   remediation: Configure "config log syslogd setting" with a syslog server.
+  title_ar: syslog خارجي مظبوط
+  remediation_ar: ظبط "config log syslogd setting" بسيرفر syslog.
 - id: fgt-admin-banner
   title: A pre-login banner is enabled
   severity: low
@@ -44,3 +52,5 @@ rules:
   match_type: regex_present
   pattern: set pre-login-banner enable
   remediation: Enable "set pre-login-banner enable" under system global.
+  title_ar: banner قبل تسجيل الدخول مفعّل
+  remediation_ar: فعّل "set pre-login-banner enable" تحت system global.
