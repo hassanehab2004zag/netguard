@@ -67,6 +67,10 @@ netguard backup                  # pull configs, commit changes
 netguard audit --format html -o report.html
 netguard diff core-rtr-01 --since 2026-11-01
 netguard watch --interval 30m    # backup loop + drift alerts
+netguard fix core-rtr-01                  # dry-run remediation
+netguard fix core-rtr-01 --apply --force  # actually fix (risky asks first)
+netguard explain --lang ar                # AI explanations (optional)
+netguard serve --port 8000                # web dashboard
 ```
 
 Docker:
@@ -101,14 +105,37 @@ severity (low/medium/high/critical), vendor, match type
 Adding a rule never requires code changes - see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Screenshots
+
+| HTML report | Dashboard | Device detail |
+| --- | --- | --- |
+| ![report](docs/screenshots/report.png) | ![overview](docs/screenshots/dashboard_overview.png) | ![device](docs/screenshots/dashboard_device.png) |
+
+## Privacy note (AI explainer)
+
+`netguard explain` sends ONLY failed-rule metadata (id, title, severity,
+remediation) to the Claude API. Device names are anonymized to device-1,
+device-2, ... before the call. Raw configs, IP addresses, hostnames, and
+secrets never leave your machine. Without `ANTHROPIC_API_KEY` the feature is
+simply skipped. Responses are cached by content hash to avoid repeat cost.
+
+## Auto-remediation
+
+`netguard fix` is a dry-run by default. With `--apply` it takes a
+Git-committed backup first, pushes the rule's fix commands, re-checks
+reachability and compliance, and rolls back automatically on failure. Only
+rules marked `risk: safe` apply directly; risky ones need `--force` plus a
+confirmation prompt (or `--telegram-approval` for Approve/Deny buttons in
+Telegram). Every action lands in `data/audit_log.jsonl` with who/when/what.
+
 ## Roadmap
 
 - [x] Phase 1: collectors + Git store
 - [x] Phase 2: rules engine + YAML rules
 - [x] Phase 3: HTML report + alerts
 - [x] Phase 4: tests, Docker, CI
-- [ ] Phase 5: auto-remediation with rollback
-- [ ] Phase 6: AI explainer + web dashboard
+- [x] Phase 5: auto-remediation with rollback
+- [x] Phase 6: AI explainer + web dashboard
 - [ ] NAPALM driver, more vendors (Arista, Palo Alto)
 - [ ] Prometheus metrics export
 
