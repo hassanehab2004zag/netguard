@@ -1,0 +1,30 @@
+# MikroTik RouterOS compliance rules.
+rules:
+  - id: ros-telnet-disabled
+    title: The telnet service is disabled
+    severity: high
+    vendor: mikrotik
+    match_type: regex_absent
+    pattern: 'set telnet disabled=no'
+    remediation: 'Disable with: /ip service set telnet disabled=yes'
+  - id: ros-ftp-disabled
+    title: The FTP service is disabled
+    severity: medium
+    vendor: mikrotik
+    match_type: regex_absent
+    pattern: 'set ftp disabled=no'
+    remediation: 'Disable with: /ip service set ftp disabled=yes'
+  - id: ros-www-disabled
+    title: The plain-HTTP www service is disabled
+    severity: medium
+    vendor: mikrotik
+    match_type: regex_absent
+    pattern: 'set www disabled=no'
+    remediation: 'Disable with: /ip service set www disabled=yes; use www-ssl.'
+  - id: ros-no-open-dns-resolver
+    title: DNS is not an open resolver (allow-remote-requests off)
+    severity: medium
+    vendor: mikrotik
+    match_type: regex_absent
+    pattern: '/ip dns set .*allow-remote-requests=yes'
+    remediation: 'Set: /ip dns set allow-remote-requests=no (or firewall DNS input).'

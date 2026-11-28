@@ -10,6 +10,7 @@ import typer
 
 from . import __version__
 from .collectors.parallel import collect_all
+from .compliance.engine import ComplianceError, audit_device, load_rules
 from .git_store import GitStore, GitStoreError
 from .inventory import InventoryError, find_device, load_inventory
 from .logging_config import setup_logging
@@ -25,6 +26,7 @@ app = typer.Typer(
 DEFAULT_INVENTORY = Path("inventory/devices.yaml")
 DEFAULT_DATA_DIR = Path("data")
 DEFAULT_ENV_FILE = Path(".env")
+DEFAULT_RULES_DIR = Path("rules")
 
 
 def _version(value: bool) -> None:
@@ -79,6 +81,72 @@ def backup(
                 f"[{result.status.value}] {result.device}: {result.error}", fg=typer.colors.RED
             )
     if failures:
+        raise typer.Exit(code=1)
+
+
+def run_audits(
+    inventory: Path, data_dir: Path, rules_dir: Path, device: str | None
+) -> tuple[list, list[str]]:
+    """Audit every stored device config against the rules. Shared by CLI and web."""
+    devices = load_inventory(inventory)
+    if device:
+        devices = [find_device(devices, device)]
+    rules = load_rules(rules_dir)
+    store = GitStore(data_dir)
+    reports, skipped = [], []
+    for dev in devices:
+        config = store.current(dev.name)
+        if config is None:
+            skipped.append(dev.name)
+            continue
+        reports.append(audit_device(dev, config, rules))
+    return reports, skipped
+
+
+@app.command()
+def audit(
+    device: Optional[str] = typer.Option(  # noqa: UP045
+        None, "--device", "-d", help="Audit a single device by name."
+    ),
+    fmt: str = typer.Option("json", "--format", "-f", help="Output format: json|html"),
+    inventory: Path = typer.Option(DEFAULT_INVENTORY, "--inventory", "-i"),
+    data_dir: Path = typer.Option(DEFAULT_DATA_DIR, "--data-dir"),
+    rules_dir: Path = typer.Option(DEFAULT_RULES_DIR, "--rules"),
+    output: Optional[Path] = typer.Option(  # noqa: UP045
+        None, "--output", "-o", help="Write the report to a file instead of stdout."
+    ),
+) -> None:
+    """Score stored configs against the compliance rules."""
+    import json
+
+    try:
+        reports, skipped = run_audits(inventory, data_dir, rules_dir, device)
+    except (InventoryError, ComplianceError) as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+    for name in skipped:
+        typer.secho(f"[skip] {name}: no stored config (run backup first)", fg=typer.colors.YELLOW)
+    overall = round(sum(r.score for r in reports) / len(reports), 1) if reports else 0.0
+    if fmt == "json":
+        payload = {
+            "overall_score": overall,
+            "devices": [r.model_dump(mode="json") for r in reports],
+        }
+        text = json.dumps(payload, indent=2)
+    elif fmt == "html":
+        from .reporting.report import render_html
+
+        text = render_html(reports, overall)
+    else:
+        typer.secho(f"error: unknown format '{fmt}' (use json|html)", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2)
+    if output:
+        output.write_text(text, encoding="utf-8")
+        typer.secho(f"report written to {output}", fg=typer.colors.GREEN)
+    else:
+        typer.echo(text)
+    worst = [r for r in reports if r.score < 100.0]
+    if worst:
         raise typer.Exit(code=1)
 
 
